@@ -194,7 +194,7 @@ function Index() {
           </div>
           <a href="https://vimeo.com/1199915067" className="vimeoLink" target="_blank" rel="noopener noreferrer">Regarder sur Vimeo ↗</a>
           <div className="heroActions">
-            <Cta href="#tarif">Voir le guide · 2 500 DA</Cta>
+            <Cta href="#tarif">Voir le guide et son tarif</Cta>
             <a href="#formation">Découvrir le programme ↓</a>
           </div>
         </div>
@@ -256,12 +256,11 @@ function Index() {
               <span className="rounded-full bg-brand/20 px-3 py-1 text-xs font-semibold text-brand">Parcours complet</span>
               <p className="mt-6 text-sm text-muted-foreground">Design graphique, freelance et IA</p>
               <h3 className="mt-2 text-xl font-semibold">Le guide WingoFlow</h3>
-              <p className="mt-1 text-4xl font-bold sm:text-5xl">2 500 DA</p>
               <p className="mt-2 text-sm text-muted-foreground">Un guide en arabe ou en français à suivre à ton rythme, à côté des études ou du travail.</p>
               <ul className="mt-6 space-y-3 text-sm">
                 {["Outils gratuits et bases du design", "Briefs fictifs et publication du portfolio", "Prospection, devis et accord écrit", "Plan sur 90 jours et usages de l’IA"].map((x) => <li key={x} className="flex gap-3"><Check />{x}</li>)}
               </ul>
-              <div className="mt-8"><Cta href={whatsappLink("Bonjour Louenes, je souhaite commander le guide WingoFlow à 2 500 DA.")}>Commander sur WhatsApp</Cta></div>
+              <GuideOrder />
             </div>
             <Plan className="lg:order-1" name="Coaching individuel" items={["Fais le point sur ton niveau et tes objectifs", "Échange avec moi sur tes prochaines étapes"]} note="Présente-moi ta situation pour que je puisse comprendre ce dont tu as besoin." onClick={() => setShowCoaching((visible) => !visible)} expanded={showCoaching} cta="Remplir le formulaire" />
             <Plan className="lg:order-3" name="Travailler avec moi" items={["Présente-moi ton idée ou ton projet", "Explique-moi ce que tu aimerais réaliser ensemble"]} note="On en parle directement sur WhatsApp." href={whatsappLink("Bonjour Louenes, j’aimerais discuter d’un projet avec toi.")} cta="Discuter sur WhatsApp" />
@@ -309,6 +308,111 @@ function Plan(p: { className: string; name: string; items: string[]; note: strin
       )}
     </div>
   );
+}
+
+function GuideOrder() {
+  const [lang, setLang] = useState("fr");
+  const [product, setProduct] = useState<
+    { name: string; amount: number; revision: string } | { paymentUrl: string; test: boolean } | null
+  >();
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("commande")) return;
+    const controller = new AbortController();
+    setProduct(undefined);
+    fetch("/api/guide/product?lang=" + lang, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(item => { if (!controller.signal.aborted) setProduct(item); })
+      .catch(() => { if (!controller.signal.aborted) setProduct(null); });
+    return () => controller.abort();
+  }, [lang]);
+  const [state, setState] = useState("ready");
+  const [ref, setRef] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const language = lang === "fr" ? "français" : "arabe";
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const order = params.get("commande");
+    if (!order || !/^[a-f0-9-]{36}$/.test(order)) return;
+    setRef(order);
+    setState("checking");
+    document.getElementById("guide-order")?.scrollIntoView({ block: "center" });
+    const controller = new AbortController();
+    fetch("/api/guide/status?commande=" + order, { signal: controller.signal })
+      .then(response => response.json())
+      .then(result => {
+        if (result.lang) setLang(result.lang);
+        setState(result.state === "pending" && params.has("echec") ? "failed" : result.state);
+      })
+      .catch(() => { if (!controller.signal.aborted) setState("unavailable"); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  async function buy() {
+    if (!product || "paymentUrl" in product) return;
+    setState("opening");
+    try {
+      const response = await fetch("/api/guide/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang, revision: product.revision }),
+      });
+      const result = await response.json();
+      if (result.state === "changed") {
+        setState("changed");
+        return;
+      }
+      if (!response.ok || !result.url) throw new Error();
+      if (result.test && !window.confirm("Mode test Chargily. Aucun achat réel ni téléchargement. Continuer ?")) {
+        setState("ready");
+        return;
+      }
+      location.assign(result.url);
+    } catch {
+      setState("unavailable");
+    }
+  }
+  const messages: Record<string, string> = {
+    changed: "Le tarif a changé. Actualise la page pour voir le nouveau prix.",
+    checking: "Vérification du paiement…",
+    paid: "Paiement confirmé. Télécharge ton guide dans ce navigateur sous 7 jours.",
+    test: "Test réussi. Aucun paiement réel ni téléchargement.",
+    failed: "Paiement annulé ou refusé.",
+    pending: "Paiement en attente. Vérifie son statut avant de réessayer.",
+    expired: "Commande introuvable. Reviens sur le navigateur utilisé pour payer ou contacte-nous.",
+    invalid: "Impossible de valider la commande. Contacte-nous sur WhatsApp.",
+    unavailable: ref ? "Vérification indisponible. Ne paie pas une deuxième fois." : "Paiement en ligne indisponible. Tu peux commander sur WhatsApp.",
+  };
+  return <div id="guide-order" className="mt-7 grid gap-3 text-sm">
+    <p role="status" className="empty:hidden">{messages[state]}</p>
+    {state === "paid" ? <a className="wfPrimary" href={"/api/guide/download?commande=" + ref}>Télécharger le PDF en {language}</a>
+      : ref ? state !== "checking" && <>
+        <button className="underline" onClick={() => setAttempt(n => n + 1)}>Vérifier le paiement</button>
+        {["failed", "test"].includes(state) && <a className="wfPrimary" href="/#tarif">Retour au guide</a>}
+      </> : <>
+        <label htmlFor="guide-lang">Langue du guide</label>
+        <select id="guide-lang" value={lang} onChange={e => { setProduct(undefined); setLang(e.target.value); setState("ready"); }} disabled={state === "opening"} className="rounded-xl border border-border bg-card p-3">
+          <option value="fr">Français</option><option value="ar">العربية · Arabe</option>
+        </select>
+        {product && "paymentUrl" in product ? <>
+          <a className="wfPrimary" href={product.paymentUrl} referrerPolicy="no-referrer">
+            {product.test ? "Tester le paiement" : "Payer avec Chargily"} · {language}
+          </a>
+          <p className="text-xs text-muted-foreground">Vérifie le guide et le montant sur Chargily avant de payer. Pour recevoir le guide, contacte-nous sur WhatsApp avec ta référence de paiement.</p>
+        </> : product ? <>
+          <div aria-live="polite">
+            <p dir="auto">{product.name}</p>
+            <p className="mt-1 text-4xl font-bold">{product.amount.toLocaleString("fr-FR")} DA</p>
+          </div>
+          <button disabled={state === "opening" || state === "changed"} onClick={buy} className="wfPrimary">
+            {state === "opening" ? "Redirection…" : "Payer avec Chargily"}
+          </button>
+        </> : <p role="status">{product === null ? "Tarif en ligne indisponible. Contacte-nous sur WhatsApp." : "Chargement du tarif…"}</p>}
+      </>}
+    <a className="text-center underline underline-offset-4" href={whatsappLink(ref
+      ? "Bonjour, j’ai besoin d’aide pour ma commande WingoFlow " + ref
+      : "Bonjour Louenes, je souhaite commander le guide WingoFlow en " + language + ".")}>
+      {ref ? "Aide sur WhatsApp" : "Commander sur WhatsApp"}
+    </a>
+  </div>;
 }
 
 function whatsappLink(message: string) {
