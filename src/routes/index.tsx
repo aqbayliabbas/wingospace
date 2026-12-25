@@ -174,7 +174,7 @@ function Index() {
     <MotionConfig reducedMotion="user"><div ref={root} className="wf min-h-screen bg-background font-sans text-foreground">
       <header>
         <div className="bar">
-          <a className="logo" href="#" onClick={()=>setMenu(false)}><svg width="34" height="30" viewBox="0 0 34 30" fill="none" aria-hidden="true"><path d="M3 5l7 20L17 5l7 20 7-20" stroke="currentColor" strokeWidth="5" strokeLinejoin="round"/></svg>WingoFlow</a>
+          <a className="logo" href="#" onClick={()=>setMenu(false)}><svg width="34" height="30" viewBox="0 0 34 30" fill="none" aria-hidden="true"><path d="M3 5l7 20L17 5l7 20 7-20" stroke="currentColor" strokeWidth="5" strokeLinejoin="round"/></svg>WINGOSPACE</a>
           <nav id="navigation" className={menu?"expanded":""} onClick={()=>setMenu(false)}>
             <a href="#formation">Programme</a><a href="#parcours">À propos</a><a href="#tarif">Offres</a><a href="#faq">FAQ</a>
           </nav>
