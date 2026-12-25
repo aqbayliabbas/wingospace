@@ -310,21 +310,14 @@ function Plan(p: { className: string; name: string; items: string[]; note: strin
   );
 }
 
+// Public links copied from Chargily's Guide_design_FR and Guide_design_ar entries.
+const guideLinks = {
+  fr: "https://pay.chargily.com/payment-links/01maq0qv7carp8nvs8gbjjgbnb",
+  ar: "https://pay.chargily.com/payment-links/01maq0qadnemfynky2v9xw31xe",
+};
+
 function GuideOrder() {
-  const [lang, setLang] = useState("fr");
-  const [product, setProduct] = useState<
-    { name: string; amount: number; revision: string } | { paymentUrl: string; test: boolean } | null
-  >();
-  useEffect(() => {
-    if (new URLSearchParams(location.search).has("commande")) return;
-    const controller = new AbortController();
-    setProduct(undefined);
-    fetch("/api/guide/product?lang=" + lang, { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(item => { if (!controller.signal.aborted) setProduct(item); })
-      .catch(() => { if (!controller.signal.aborted) setProduct(null); });
-    return () => controller.abort();
-  }, [lang]);
+  const [lang, setLang] = useState<keyof typeof guideLinks>("fr");
   const [state, setState] = useState("ready");
   const [ref, setRef] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -347,31 +340,7 @@ function GuideOrder() {
     return () => controller.abort();
   }, [attempt]);
 
-  async function buy() {
-    if (!product || "paymentUrl" in product) return;
-    setState("opening");
-    try {
-      const response = await fetch("/api/guide/checkout", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lang, revision: product.revision }),
-      });
-      const result = await response.json();
-      if (result.state === "changed") {
-        setState("changed");
-        return;
-      }
-      if (!response.ok || !result.url) throw new Error();
-      if (result.test && !window.confirm("Mode test Chargily. Aucun achat réel ni téléchargement. Continuer ?")) {
-        setState("ready");
-        return;
-      }
-      location.assign(result.url);
-    } catch {
-      setState("unavailable");
-    }
-  }
   const messages: Record<string, string> = {
-    changed: "Le tarif a changé. Actualise la page pour voir le nouveau prix.",
     checking: "Vérification du paiement…",
     paid: "Paiement confirmé. Télécharge ton guide dans ce navigateur sous 7 jours.",
     test: "Test réussi. Aucun paiement réel ni téléchargement.",
@@ -389,23 +358,13 @@ function GuideOrder() {
         {["failed", "test"].includes(state) && <a className="wfPrimary" href="/#tarif">Retour au guide</a>}
       </> : <>
         <label htmlFor="guide-lang">Langue du guide</label>
-        <select id="guide-lang" value={lang} onChange={e => { setProduct(undefined); setLang(e.target.value); setState("ready"); }} disabled={state === "opening"} className="rounded-xl border border-border bg-card p-3">
+        <select id="guide-lang" value={lang} onChange={e => setLang(e.target.value === "ar" ? "ar" : "fr")} className="rounded-xl border border-border bg-card p-3">
           <option value="fr">Français</option><option value="ar">العربية · Arabe</option>
         </select>
-        {product && "paymentUrl" in product ? <>
-          <a className="wfPrimary" href={product.paymentUrl} referrerPolicy="no-referrer">
-            {product.test ? "Tester le paiement" : "Payer avec Chargily"} · {language}
-          </a>
-          <p className="text-xs text-muted-foreground">Vérifie le guide et le montant sur Chargily avant de payer. Pour recevoir le guide, contacte-nous sur WhatsApp avec ta référence de paiement.</p>
-        </> : product ? <>
-          <div aria-live="polite">
-            <p dir="auto">{product.name}</p>
-            <p className="mt-1 text-4xl font-bold">{product.amount.toLocaleString("fr-FR")} DA</p>
-          </div>
-          <button disabled={state === "opening" || state === "changed"} onClick={buy} className="wfPrimary">
-            {state === "opening" ? "Redirection…" : "Payer avec Chargily"}
-          </button>
-        </> : <p role="status">{product === null ? "Tarif en ligne indisponible. Contacte-nous sur WhatsApp." : "Chargement du tarif…"}</p>}
+        <a className="wfPrimary" href={guideLinks[lang]} referrerPolicy="no-referrer">
+          Payer avec Chargily <ArrowUpRight size={18} />
+        </a>
+        <p className="text-xs text-muted-foreground">Pour recevoir le guide, envoie ta référence de paiement sur WhatsApp.</p>
       </>}
     <a className="text-center underline underline-offset-4" href={whatsappLink(ref
       ? "Bonjour, j’ai besoin d’aide pour ma commande WingoFlow " + ref
