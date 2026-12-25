@@ -1,0 +1,64 @@
+function Cover() {
+  return <div className="studio" aria-hidden="true">
+    <div className="book">
+      <div className="jacket">
+        <div className="imprint">WingoFlow <span>دليل التصميم</span></div>
+        <div className="bookTitle">Design<br/><i>&amp; Freelance</i></div>
+        <svg className="ribbon" viewBox="0 0 400 350" fill="none">
+          {Array.from({length:52},(_,i)=><path key={i} d={`M-30 ${125+i*3} C 80 ${-185+i*6}, 152 ${490-i*6}, 235 ${210-i*2} S 350 ${-80+i*5}, 455 ${105+i*3}`} stroke="currentColor" strokeWidth="1.6"/>)}
+        </svg>
+        <div className="byline">Louenes Abbas <span>01 — 90 J</span></div>
+      </div>
+    </div>
+  </div>
+}
+
+function Index() {
+  const [open, setOpen] = useState<number | null>(0);
+  const [showCoaching, setShowCoaching] = useState(false);
+  const [video, setVideo] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.from(".intro > *", {y:18,opacity:0,duration:.55,stagger:.075,ease:"power3.out",clearProps:"transform,opacity"});
+      gsap.from(".book", {y:36,rotation:0,duration:1.1,ease:"power3.out"});
+      gsap.from(".ribbon path",{strokeDasharray:1200,strokeDashoffset:1200,duration:1.5,stagger:.009,ease:"power2.out"});
+      gsap.to(".book",{y:-8,repeat:-1,yoyo:true,duration:3,delay:1.2,ease:"sine.inOut"});
+    }, root);
+    return () => media.revert();
+  }, []);
+  return (
+    <MotionConfig reducedMotion="user"><div ref={root} className="wf min-h-screen bg-background font-sans text-foreground">
+      <header>
+        <div className="bar">
+          <a className="logo" href="#" onClick={()=>setMenu(false)}><svg width="34" height="30" viewBox="0 0 34 30" fill="none" aria-hidden="true"><path d="M3 5l7 20L17 5l7 20 7-20" stroke="currentColor" strokeWidth="5" strokeLinejoin="round"/></svg>WingoFlow</a>
+          <nav id="navigation" className={menu?"expanded":""} onClick={()=>setMenu(false)}>
+            <a href="#formation">Programme</a><a href="#parcours">À propos</a><a href="#tarif">Offres</a><a href="#faq">FAQ</a>
+          </nav>
+          <a className="topOrder" href="#tarif" onClick={()=>setMenu(false)}>Voir les offres <ArrowUpRight size={16}/></a>
+          <button className="hamb" aria-controls="navigation" aria-expanded={menu} aria-label={menu?"Fermer le menu":"Ouvrir le menu"} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+        </div>
+      </header>
+      <section className="hero">
+        <div className="heroInner">
+          <div className="intro">
+            <div className="eyebrow"><span/> Guide en arabe · 90 jours</div>
+            <h1>Fais du design<br/><em>ton métier.</em></h1>
+            <p>Crée une identité visuelle, construis ton portfolio et apprends à décrocher tes premières missions freelance, même pendant tes études.</p>
+            <div className="heroActions">
+              <Cta>Voir le guide · 2 500 DA</Cta>
+              <button className="play" onClick={()=>{setVideo(true);dialog.current?.showModal()}}><span><Play size={15} fill="currentColor"/></span>Voir la vidéo</button>
+            </div>
+            <div className="benefits"><span><CheckIcon/> Accessible aux débutants</span><span><CheckIcon/> Outils gratuits</span></div>
+          </div>
+          <Cover/>
+        </div>
+        <dialog ref={dialog} aria-label="Présentation du guide" onClose={()=>setVideo(false)} onClick={e=>{if(e.target===dialog.current)dialog.current?.close()}}>
+          <button aria-label="Fermer la vidéo" onClick={()=>dialog.current?.close()}><X/></button>
+          {video && <iframe title="Présentation de WingoFlow" src="https://player.vimeo.com/video/1199915067?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>}
+          <a href="https://vimeo.com/1199915067">Regarder sur Vimeo ↗</a>
+        </dialog>
+      </section>

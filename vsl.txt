@@ -1,0 +1,51 @@
+const scenes = [
+  ["Le point de départ", "Pas encore de client ?", "Quand on te demande de montrer ton travail, qu’est-ce que tu envoies ?"],
+  ["Le brief", "Imagine une pâtisserie.", "Elle lance une gamme de gâteaux à emporter. À toi de créer son identité visuelle."],
+  ["Le premier visuel", "Ouvre Canva.", "Choisis deux couleurs et une police. Décline ton idée sur une boîte et un post Instagram."],
+  ["Le portfolio", "Montre tes choix.", "Sur Behance, présente la demande, tes croquis et le résultat. Tu as un projet à partager."],
+  ["La prise de contact", "Écris à un commerce.", "« Bonjour, j’ai imaginé une identité pour une pâtisserie. Je peux vous montrer le projet ? »"],
+  ["Le devis", "Et si on te demande un prix ?", "Précise les formats, le délai et les retouches. Le guide t’aide à préparer ton devis."],
+  ["Le plan sur 90 jours", "Avance entre les cours.", "Suis le guide en arabe, du premier exercice aux messages de prospection."],
+  ["WingoFlow · 2 500 DA", "À toi de créer.", "Commande le guide sur WhatsApp et commence par ton premier brief."]
+];
+const duration = scenes.length * 7;
+
+function SalesLetter() {
+  const [time,setTime] = useState(0);
+  const [playing,setPlaying] = useState(false);
+  const [started,setStarted] = useState(false);
+  useEffect(()=>{
+    if(!playing) return;
+    let last=performance.now();
+    const timer=window.setInterval(()=>{
+      const now=performance.now();
+      const dt=(now-last)/1000;
+      last=now;
+      setTime(t=>Math.min(duration,t+dt));
+    },100);
+    const pause=()=>{if(document.hidden)setPlaying(false)};
+    document.addEventListener("visibilitychange",pause);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",pause)};
+  },[playing]);
+  useEffect(()=>{if(time>=duration)setPlaying(false)},[time]);
+  const i=Math.min(scenes.length-1,Math.floor(time/7));
+  const [label,title,body]=scenes[i];
+  function toggle(){
+    setStarted(true);
+    if(time>=duration)setTime(0);
+    setPlaying(!playing);
+  }
+  return <div className="vsl" role="region" aria-label="Présentation animée de WingoFlow">
+    <button type="button" className="screen" onClick={toggle} aria-label={playing?"Pause":time>=duration?"Revoir la présentation":"Lire la présentation"}>
+      {!started ? <><span className="poster"><small>WingoFlow présente</small><strong>Ton premier<br/>projet <em>freelance</em></strong><span className="start"><Play size={18} fill="currentColor"/> Voir la présentation · 0:56</span></span><Cover/></> :
+        <motion.span key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.32}} className="scene">
+          <small>0{i+1} / 08 · {label}</small><strong>{title}</strong><span>{body}</span>
+        </motion.span>}
+    </button>
+    {started && <div className="controls">
+      <button type="button" onClick={toggle} aria-label={playing?"Pause":"Lecture"}>{playing?<Pause size={18}/>:<Play size={18}/>}</button>
+      <input aria-label="Position de lecture" type="range" min={0} max={duration} step={0.1} value={time} onChange={e=>setTime(Number(e.target.value))}/>
+      <span>0:{String(Math.floor(time)).padStart(2,"0")} / 0:56</span>
+    </div>}
+  </div>
+}

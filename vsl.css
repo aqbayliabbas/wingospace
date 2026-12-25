@@ -1,0 +1,21 @@
+
+.wf .hero{background:radial-gradient(ellipse at center,#52192c,transparent 72%)}
+.wf .heroInner{display:flex;flex-direction:column;text-align:center;gap:24px;padding-block:clamp(32px,5vh,60px) 54px}
+.wf .eyebrow{justify-content:center}.wf .eyebrow span{display:none}
+.wf h1{font-size:clamp(36px,4.6vw,72px);max-width:24ch;margin:14px auto 16px;text-wrap:balance}
+.wf h1 em{display:block}.wf .intro>p{margin:auto;max-width:65ch;font-size:clamp(14px,1.25vw,17px);line-height:1.55}
+.wf .vsl{position:relative;width:min(100%,780px,92vh);aspect-ratio:16/9;border:1px solid #ffc2ce5e;border-radius:24px;overflow:hidden;box-shadow:0 22px 60px #08030680;container-type:inline-size;background:radial-gradient(circle at 78% 38%,#a23c5e,transparent 48%),linear-gradient(120deg,#230f18,#58162d)}
+.wf .screen{position:absolute;inset:0;display:flex;width:100%;align-items:center;color:#fff6ef;text-align:left;justify-content:center}
+.wf .screen:focus-visible{outline-offset:-5px;border-radius:inherit}
+.wf .poster{width:53%;padding-left:6cqw}.wf .screen small{display:block;color:#ffc1ce;font-size:2cqw;text-transform:uppercase;font-weight:600;letter-spacing:.11em}
+.wf .screen strong{display:block;font-size:6cqw;line-height:1.08;letter-spacing:-.055em;margin:3cqw 0 5cqw}
+.wf .screen .studio{width:47%;padding:0}.wf .studio .book{width:62%}
+.wf .start{display:inline-flex;align-items:center;gap:1cqw;padding:1.7cqw 2.4cqw;border-radius:50px;background:#fff4e9;color:#421428;font-weight:600;font-size:2.62cqw}
+.wf .start svg{width:3cqw;height:3cqw}.wf .screen:hover .start{background:#ffbdcc}
+.wf .scene{display:block;width:88%;text-align:center;padding-bottom:7cqw;font-size:3.3cqw;line-height:1.5;text-wrap:balance}
+.wf .scene strong{margin:2cqw auto;font-size:5.5cqw}
+.wf .controls{position:absolute;bottom:0;left:0;right:0;padding:0 4%;background:#150711a8;display:flex;gap:3%;align-items:center;font-size:clamp(11px,2cqw,14px);height:clamp(36px,9cqw,56px)}
+.wf .controls button{padding:8px}.wf .controls input{flex:1;min-width:0;accent-color:#ffb6c6;cursor:pointer}
+.wf .heroActions{margin:0;justify-content:center;gap:16px 28px;font-size:14px}
+.wf .heroActions .wfPrimary{font-size:clamp(12px,3.35vw,15px);padding-inline:16px}
+@media(max-width:540px){.wf .vsl{border-radius:16px;aspect-ratio:1.6}.wf .scene{font-size:3.8cqw;padding-bottom:11cqw}.wf .screen small{font-size:2.5cqw}.wf .heroInner{gap:20px;padding-inline:14px}.wf .screen strong{font-size:5.9cqw}.wf .heroActions{width:100%}.wf .intro>p{padding-inline:6px}}
